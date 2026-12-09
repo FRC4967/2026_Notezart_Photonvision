@@ -512,6 +512,8 @@ public class SwerveSubsystem extends SubsystemBase implements BotPoseSourceType{
     private Pose2d getQuestPose() {
         QuestPoseData pose = new QuestPoseData(new Pose3d(), 999999999.0);
 
+        return new Pose2d();
+
         // if (getQuestEstimates().size() > 1) {
         //     pose = getQuestEstimates().get(getQuestEstimates().size()-1);
         // }
