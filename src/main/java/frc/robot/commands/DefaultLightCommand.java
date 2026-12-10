@@ -14,14 +14,12 @@ public class DefaultLightCommand extends Command {
     private final CompliantWheelsSubsystem compliantWheelsSubsystem;
     private final IntakeSubsystem intakeSubsystem;
 
-    private Supplier<Boolean> shootSupplier;
     private Supplier<Boolean> noSourceSupplier;
 
-    public DefaultLightCommand(LightSubsystem lightSubsystem, IntakeSubsystem intakeSubsystem, CompliantWheelsSubsystem compliantWheelsSubsystem, Supplier<Boolean> shootSupplier, Supplier<Boolean> noSourceSupplier) {
+    public DefaultLightCommand(LightSubsystem lightSubsystem, IntakeSubsystem intakeSubsystem, CompliantWheelsSubsystem compliantWheelsSubsystem, Supplier<Boolean> noSourceSupplier) {
         this.lightSubsystem = lightSubsystem;
         this.compliantWheelsSubsystem = compliantWheelsSubsystem;
         this.intakeSubsystem = intakeSubsystem;
-        this.shootSupplier = shootSupplier;
         this.noSourceSupplier = noSourceSupplier;
 
         // Only control lightSubsystem; other susbsystems are read-only
@@ -30,9 +28,7 @@ public class DefaultLightCommand extends Command {
 
     @Override
     public void execute() {
-        if (shootSupplier.get()) {
-            lightSubsystem.setLEDColor(Color.kGreen);
-        } else if (compliantWheelsSubsystem.isShooterLineBreakBroken()) {
+        if (compliantWheelsSubsystem.isShooterLineBreakBroken()) {
             lightSubsystem.setLEDColor(Color.kPurple);
         } else if (intakeSubsystem.isIntakeLineBreakBroken()){
             lightSubsystem.setLEDColor(Color.kOrange);

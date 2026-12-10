@@ -58,41 +58,17 @@ public class RobotContainer {
     () -> driverJoystick.getRawAxis(ButtonMap.JOYSTICK_Z_AXIS),
     () -> driverJoystick.getHID().getRawButton(ButtonMap.RESET_POSE)
     ));
-
-    shooterSubsystem.setDefaultCommand(new ShooterModesCommand(
-    shooterSubsystem, 
-    this::getDistanceToSpeaker, 
-    this::ifHasNote,
-    () -> manipulatorPanel.getHID().getRawButton(ButtonMap.AUTO_ANGLE_MODE),
-    () -> manipulatorPanel.getHID().getRawButton(ButtonMap.SUBWOOFER_MODE),
-    () -> manipulatorPanel.getHID().getRawButton(ButtonMap.AMP_MODE),
-    () -> manipulatorPanel.getHID().getRawButton(ButtonMap.PASSING_MODE),
-    () -> manipulatorPanel.getHID().getRawButton(ButtonMap.IDLE_MODE)
-    ));
   
     intakeSubsystem.setDefaultCommand(new DefaultIntakeCommand(
     intakeSubsystem, 
     () -> driverJoystick.getHID().getRawButton(ButtonMap.INTAKE_BUTTON), 
     () -> driverJoystick.getHID().getRawButton(ButtonMap.FORCE_INTAKE_OUT_BUTTON)
     ));
-
-    compliantWheelsSubsystem.setDefaultCommand(new DefaultCompliantWheelCommand(
-    compliantWheelsSubsystem, 
-    () -> manipulatorPanel.getHID().getRawButton(ButtonMap.FORCE_COMPLIANT_WHEELS_IN_BUTTON),
-    () -> manipulatorPanel.getHID().getRawButton(ButtonMap.FORCE_COMPLIANT_WHEELS_OUT_BUTTON)
-    ));
-
-    climberSubsystem.setDefaultCommand(new DefaultClimberCommand(
-    climberSubsystem, 
-    () -> manipulatorPanel.getHID().getRawButton(ButtonMap.CLIMBER_UP_BUTTON),
-    () -> manipulatorPanel.getHID().getRawButton(ButtonMap.CLIMBER_DOWN_BUTTON)
-    ));
     
     lightSubsystem.setDefaultCommand(new DefaultLightCommand(
     lightSubsystem, 
     intakeSubsystem,
     compliantWheelsSubsystem,
-    () -> manipulatorPanel.getHID().getRawButton(ButtonMap.SHOOT_BUTTON),
     () -> driverJoystick.getHID().getRawButton(ButtonMap.NO_SOURCE_LIGHTS)
     ));
 
@@ -100,47 +76,6 @@ public class RobotContainer {
   }
 
   private void configureBindings() {
-    manipulatorPanel.button(ButtonMap.SHOOT_BUTTON).whileTrue(new ShootCommand(this::isReadyToShoot, compliantWheelsSubsystem));
- 
-    manipulatorPanel.button(ButtonMap.FORCE_SHOOT_BUTTON).onTrue(new ForceShootCommand(shooterSubsystem, compliantWheelsSubsystem));
-
-    manipulatorPanel.button(ButtonMap.ANGULAR_UP_BUTTON).whileTrue(new ManualShooterCommand(
-      shooterSubsystem, 
-      () -> manipulatorPanel.getHID().getRawButton(ButtonMap.FORCE_SHOOTER_OUT_BUTTON), 
-      () -> manipulatorPanel.getHID().getRawButton(ButtonMap.FORCE_SHOOTER_IN_BUTTON), 
-      () -> manipulatorPanel.getHID().getRawButton(ButtonMap.ANGULAR_UP_BUTTON), 
-      () -> manipulatorPanel.getHID().getRawButton(ButtonMap.ANGULAR_DOWN_BUTTON)
-    ));
-
-    manipulatorPanel.button(ButtonMap.ANGULAR_DOWN_BUTTON).whileTrue(new ManualShooterCommand(
-      shooterSubsystem, 
-      () -> manipulatorPanel.getHID().getRawButton(ButtonMap.FORCE_SHOOTER_OUT_BUTTON), 
-      () -> manipulatorPanel.getHID().getRawButton(ButtonMap.FORCE_SHOOTER_IN_BUTTON), 
-      () -> manipulatorPanel.getHID().getRawButton(ButtonMap.ANGULAR_UP_BUTTON), 
-      () -> manipulatorPanel.getHID().getRawButton(ButtonMap.ANGULAR_DOWN_BUTTON)
-    ));
-
-    manipulatorPanel.button(ButtonMap.FORCE_SHOOTER_OUT_BUTTON).whileTrue(new ManualShooterCommand(
-      shooterSubsystem, 
-      () -> manipulatorPanel.getHID().getRawButton(ButtonMap.FORCE_SHOOTER_OUT_BUTTON), 
-      () -> manipulatorPanel.getHID().getRawButton(ButtonMap.FORCE_SHOOTER_IN_BUTTON), 
-      () -> manipulatorPanel.getHID().getRawButton(ButtonMap.ANGULAR_UP_BUTTON), 
-      () -> manipulatorPanel.getHID().getRawButton(ButtonMap.ANGULAR_DOWN_BUTTON)
-    ));
-
-    manipulatorPanel.button(ButtonMap.FORCE_SHOOTER_IN_BUTTON).whileTrue(new ManualShooterCommand(
-      shooterSubsystem, 
-      () -> manipulatorPanel.getHID().getRawButton(ButtonMap.FORCE_SHOOTER_OUT_BUTTON), 
-      () -> manipulatorPanel.getHID().getRawButton(ButtonMap.FORCE_SHOOTER_IN_BUTTON), 
-      () -> manipulatorPanel.getHID().getRawButton(ButtonMap.ANGULAR_UP_BUTTON), 
-      () -> manipulatorPanel.getHID().getRawButton(ButtonMap.ANGULAR_DOWN_BUTTON)
-    ));
-
-    manipulatorPanel.button(ButtonMap.COMPLIANT_WHEELS_BUTTON).toggleOnTrue(new CompliantWheelsUntilBreakCommand(
-      compliantWheelsSubsystem,
-      () -> manipulatorPanel.getHID().getRawButton(ButtonMap.FORCE_COMPLIANT_WHEELS_IN_BUTTON),
-      () -> manipulatorPanel.getHID().getRawButton(ButtonMap.FORCE_COMPLIANT_WHEELS_OUT_BUTTON)
-    ));
 
     driverJoystick.button(9).onTrue(new AutonTrajectoryTestCommand(
       autonSubsystem, 

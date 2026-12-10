@@ -512,20 +512,20 @@ public class SwerveSubsystem extends SubsystemBase implements BotPoseSourceType{
     private Pose2d getQuestPose() {
         QuestPoseData pose = new QuestPoseData(new Pose3d(), 999999999.0);
 
-        // if (getQuestEstimates().size() > 1) {
-        //     pose = getQuestEstimates().get(getQuestEstimates().size()-1);
-        // }
+        if (getQuestEstimates().size() > 1) {
+            pose = getQuestEstimates().get(getQuestEstimates().size()-1);
+        }
         // System.out.println(getQuestEstimates().size());
 
-        // int size = getQuestEstimates().size();
+        int size = getQuestEstimates().size();
 
-        // if (pose.isPresent() && (size > 1) && (size <= size) && getQuestEstimates().size() > 0) {
-        //     pose = getQuestEstimates().get((size > getQuestEstimates().size()-1) ? getQuestEstimates().size() : size-1);
-        //     System.out.println(size);
-        //     return pose.getEstimatedPose().get();
-        // } else {
-        //     return new Pose2d();
-        // }
+        if (pose.isPresent() && (size > 1) && (size <= size) && getQuestEstimates().size() > 0) {
+            pose = getQuestEstimates().get((size > getQuestEstimates().size()-1) ? getQuestEstimates().size() : size-1);
+            System.out.println(size);
+            return pose.getEstimatedPose().get();
+        } else {
+            return new Pose2d();
+        }
 
         // swerveDrive.addVisionMeasurement(pose.getEstimatedPose().get(), pose.getTimestamp().get());
 
