@@ -24,8 +24,8 @@ import edu.wpi.first.math.geometry.Rotation3d;
 import edu.wpi.first.math.geometry.Transform3d;
 import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.geometry.Translation3d;
+import edu.wpi.first.math.estimator.SwerveDrivePoseEstimator;
 import edu.wpi.first.math.kinematics.SwerveDriveKinematics;
-import edu.wpi.first.math.kinematics.SwerveDriveOdometry;
 import edu.wpi.first.math.kinematics.SwerveModulePosition;
 import edu.wpi.first.math.kinematics.SwerveModuleState;
 import edu.wpi.first.wpilibj.DriverStation;
@@ -100,13 +100,15 @@ public class SwerveSubsystem extends SubsystemBase implements BotPoseSourceType{
 
     private AHRS gyro;
     private double gyroAllianceChange;
-    private SwerveDriveOdometry odometry;
+    private SwerveDrivePoseEstimator odometry;
     private Field2d questField;
+    /** Last robot pose reported by the quest, updated once per loop in periodic() */
+    private Pose2d latestQuestPose = new Pose2d();
     private Field2d field;
     private double lineX;
 
     Optional<Alliance> alliance = DriverStation.getAlliance();
-    private Boolean redAlliance;
+    private Boolean redAlliance; 
 
     /* testing values */
     double lastGyroUpdate;
@@ -123,6 +125,10 @@ public class SwerveSubsystem extends SubsystemBase implements BotPoseSourceType{
         // Meters
         new Translation3d(0.34, -0.0, 0.28),
         new Rotation3d(0.0, 0.0, 0.0));
+
+    /** How much to trust the quest (x meters, y meters, rotation radians). Lower = more trust.
+     * Values recommended by https://questnav.gg/docs/getting-started/robot-code */
+    private final double[] questStdDevs = {0.02, 0.02, 0.035};
 
 
     public SwerveSubsystem() {
@@ -161,7 +167,7 @@ public class SwerveSubsystem extends SubsystemBase implements BotPoseSourceType{
         resetGyro();
         lastGyroUpdate = gyro.getAngle();
 
-        odometry = new SwerveDriveOdometry(
+        odometry = new SwerveDrivePoseEstimator(
             DRIVE_KINEMATICS,
             new Rotation2d(Math.toRadians(getGyro())),
             new SwerveModulePosition[] {
@@ -169,7 +175,8 @@ public class SwerveSubsystem extends SubsystemBase implements BotPoseSourceType{
                 swerveModules[1].getPosition(),
                 swerveModules[2].getPosition(),
                 swerveModules[3].getPosition()
-            }
+            },
+            new Pose2d()
         );
 
         field = new Field2d();
@@ -196,11 +203,22 @@ public class SwerveSubsystem extends SubsystemBase implements BotPoseSourceType{
         // Periodic function needed for questNav
         questNav.commandPeriodic();
 
-        field.setRobotPose(getPose());
-        questField.setRobotPose(getQuestPose());
+        // getQuestEstimates() empties the quest's frame queue, so only call it once per loop
+        List<QuestPoseData> questEstimates = getQuestEstimates();
 
         // Updates odometry using quest if the quest is working correctly
         if (questNav.isConnected() && questNav.isTracking()) {
+            for (QuestPoseData estimate : questEstimates) {
+                if (estimate.isPresent()) {
+                    latestQuestPose = estimate.getEstimatedPose().get();
+                    odometry.addVisionMeasurement(
+                        latestQuestPose,
+                        estimate.getTimestamp().get(),
+                        VecBuilder.fill(questStdDevs[0], questStdDevs[1], questStdDevs[2])
+                    );
+                }
+            }
+            questField.setRobotPose(getQuestPose());
             SmartDashboard.putData("Quest Field", questField);
         }
         field.setRobotPose(getPose());
@@ -220,7 +238,7 @@ public class SwerveSubsystem extends SubsystemBase implements BotPoseSourceType{
             lineX = 5.55;
         }
 
-        botVector = Vector2D.of(odometry.getPoseMeters().getX(), odometry.getPoseMeters().getY());
+        botVector = Vector2D.of(odometry.getEstimatedPosition().getX(), odometry.getEstimatedPosition().getY());
 
         //#region *- Doucumentation on smart dashboard for testing *-
         String[] moduleNames = {"FL", "FR", "BL", "BR"};
@@ -254,7 +272,7 @@ public class SwerveSubsystem extends SubsystemBase implements BotPoseSourceType{
          * https://questnav.gg/docs/getting-started/robot-code#advanced-usage
          */
         SmartDashboard.putNumber("QuestNav Battery", questNav.getBatteryPercent().orElse(0));
-        SmartDashboard.putNumber("QuestNav timestamp", questNav.getFrameCount().getAsInt());
+        SmartDashboard.putNumber("QuestNav timestamp", questNav.getFrameCount().orElse(0));
         OptionalInt batteryPercentOptional = questNav.getBatteryPercent();
         if (!questNav.isConnected()) {
             SmartDashboard.putString("QuestNav Battery Status", "No Quest Detected");
@@ -400,7 +418,7 @@ public class SwerveSubsystem extends SubsystemBase implements BotPoseSourceType{
 
     @Override
     public Pose2d getPose() {
-        Pose2d pose = odometry.getPoseMeters();
+        Pose2d pose = odometry.getEstimatedPosition();
 
         return new Pose2d(
             pose.getX(),
@@ -508,28 +526,9 @@ public class SwerveSubsystem extends SubsystemBase implements BotPoseSourceType{
         questNav.setPose(new Pose3d(pose).transformBy(robotToQuest));
     }
 
-    /** Adds the Quest estimated pose to the pose estimator */
-    private Pose2d getQuestPose() {
-        QuestPoseData pose = new QuestPoseData(new Pose3d(), 999999999.0);
-
-        // if (getQuestEstimates().size() > 1) {
-        //     pose = getQuestEstimates().get(getQuestEstimates().size()-1);
-        // }
-        // System.out.println(getQuestEstimates().size());
-
-        // int size = getQuestEstimates().size();
-
-        // if (pose.isPresent() && (size > 1) && (size <= size) && getQuestEstimates().size() > 0) {
-        //     pose = getQuestEstimates().get((size > getQuestEstimates().size()-1) ? getQuestEstimates().size() : size-1);
-        //     System.out.println(size);
-        //     return pose.getEstimatedPose().get();
-        // } else {
-        //     return new Pose2d();
-        // }
-
-        // swerveDrive.addVisionMeasurement(pose.getEstimatedPose().get(), pose.getTimestamp().get());
-
-        // AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA!
+    /** @return The most recent robot pose reported by the quest */
+    public Pose2d getQuestPose() {
+        return latestQuestPose;
     }
 
     /**
@@ -604,7 +603,7 @@ public class SwerveSubsystem extends SubsystemBase implements BotPoseSourceType{
      * @return if shooting distance is legal
      */
     public boolean isInAutonShootingRange() {
-        double botPoseX = odometry.getPoseMeters().getX();
+        double botPoseX = odometry.getEstimatedPosition().getX();
 
         if (redAlliance) {
             return (botPoseX >= 10.7);
