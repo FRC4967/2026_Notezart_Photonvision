@@ -526,11 +526,6 @@ public class SwerveSubsystem extends SubsystemBase implements BotPoseSourceType{
         questNav.setPose(new Pose3d(pose).transformBy(robotToQuest));
     }
 
-<<<<<<< HEAD
-    /** @return The most recent robot pose reported by the quest */
-    public Pose2d getQuestPose() {
-        return latestQuestPose;
-=======
     /** Adds the Quest estimated pose to the pose estimator */
     private Pose2d getQuestPose() {
         QuestPoseData pose = new QuestPoseData(new Pose3d(), 999999999.0);
@@ -553,7 +548,6 @@ public class SwerveSubsystem extends SubsystemBase implements BotPoseSourceType{
         // swerveDrive.addVisionMeasurement(pose.getEstimatedPose().get(), pose.getTimestamp().get());
 
         // AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA!
->>>>>>> 4aceec21069c2451b92ae9d52684f0ff4b48e798
     }
 
     /**
