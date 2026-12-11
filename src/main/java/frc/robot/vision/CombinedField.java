@@ -80,6 +80,7 @@ public class CombinedField extends SubsystemBase implements BotPoseSourceType{
         SmartDashboard.putNumber("Aprilometry/X", poseEstimator.getEstimatedPosition().getX());
         SmartDashboard.putNumber("Aprilometry/Y", poseEstimator.getEstimatedPosition().getY());
         SmartDashboard.putNumber("Aprilometry/Heading", poseEstimator.getEstimatedPosition().getRotation().getDegrees());
+        SmartDashboard.putData("Combined field", field);
     }
 
     @Override
