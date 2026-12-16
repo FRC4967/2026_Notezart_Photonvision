@@ -207,17 +207,18 @@ public class SwerveSubsystem extends SubsystemBase implements BotPoseSourceType{
         List<QuestPoseData> questEstimates = getQuestEstimates();
 
         // Updates odometry using quest if the quest is working correctly
+        // which is why we dont want it -Landen
         if (questNav.isConnected() && questNav.isTracking()) {
-            for (QuestPoseData estimate : questEstimates) {
-                if (estimate.isPresent()) {
-                    latestQuestPose = estimate.getEstimatedPose().get();
-                    odometry.addVisionMeasurement(
-                        latestQuestPose,
-                        estimate.getTimestamp().get(),
-                        VecBuilder.fill(questStdDevs[0], questStdDevs[1], questStdDevs[2])
-                    );
-                }
-            }
+            // for (QuestPoseData estimate : questEstimates) {
+            //     if (estimate.isPresent()) {
+            //         latestQuestPose = estimate.getEstimatedPose().get();
+            //         odometry.addVisionMeasurement(
+            //             latestQuestPose,
+            //             estimate.getTimestamp().get(),
+            //             VecBuilder.fill(questStdDevs[0], questStdDevs[1], questStdDevs[2])
+            //         );
+            //     }
+            // }
             questField.setRobotPose(getQuestPose());
             SmartDashboard.putData("Quest Field", questField);
         }
@@ -327,7 +328,6 @@ public class SwerveSubsystem extends SubsystemBase implements BotPoseSourceType{
     }
 
     // #region gets
-
     /**
      * @return The robot's position as reported by the quest
      */
@@ -345,6 +345,21 @@ public class SwerveSubsystem extends SubsystemBase implements BotPoseSourceType{
         return poseList;
     }
 
+    public Pose3d getNewestQuestEstimate() {
+        PoseFrame[] poseFrames = questNav.getAllUnreadPoseFrames();
+
+        try {
+            PoseFrame pose = poseFrames[poseFrames.length-1];
+            return pose.questPose3d();
+        } catch (IndexOutOfBoundsException e){
+            try {
+                PoseFrame pose = poseFrames[0];
+                return pose.questPose3d();
+            } catch (ArrayIndexOutOfBoundsException ee) {
+                return new Pose3d();
+            }
+        }
+    }
 
     /**
      * @return the gyro angle according to alliance in degrees in a -180 to 180 range.
@@ -528,27 +543,32 @@ public class SwerveSubsystem extends SubsystemBase implements BotPoseSourceType{
 
     /** Adds the Quest estimated pose to the pose estimator */
     private Pose2d getQuestPose() {
-        QuestPoseData pose = new QuestPoseData(new Pose3d(), 999999999.0);
+        QuestPoseData pose = new QuestPoseData(getNewestQuestEstimate(), ((double)System.currentTimeMillis()/1000));
 
         try {
 
                 pose = getQuestEstimates().get(getQuestEstimates().size()-1);
+                System.out.println(pose.getEstimatedPose().get());
+                return pose.getEstimatedPose().get();
 
-        } catch (IndexOutOfBoundsException e){}
-        
-        // System.out.println(getQuestEstimates().size());
-
-        int size = getQuestEstimates().size();
-
-        if (pose.isPresent() && (size > 1) && (size <= size) && getQuestEstimates().size() > 0) {
-            pose = getQuestEstimates().get((size > getQuestEstimates().size()-1) ? getQuestEstimates().size() : size-1);
-            System.out.println(size);
+        } catch (IndexOutOfBoundsException e){
+            System.out.println(pose.getEstimatedPose().get());
             return pose.getEstimatedPose().get();
-        } else {
-            return new Pose2d();
         }
 
-        // swerveDrive.addVisionMeasurement(pose.getEstimatedPose().get(), pose.getTimestamp().get());
+        // System.out.println(getQuestEstimates().size());
+
+        // int size = getQuestEstimates().size();
+
+        // if (pose.isPresent() && (size > 1) && (size <= size) && getQuestEstimates().size() > 0) {
+        //     pose = getQuestEstimates().get((size > getQuestEstimates().size()-1) ? getQuestEstimates().size() : size-1);
+        //     System.out.println(size);
+        //     return pose.getEstimatedPose().get();
+        // } else {
+        //     return new Pose2d();
+        // }
+
+        // questField.addVisionMeasurement(pose.getEstimatedPose().get(), pose.getTimestamp().get());
 
         // AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA!
     }
