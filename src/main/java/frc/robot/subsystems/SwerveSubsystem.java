@@ -28,6 +28,7 @@ import edu.wpi.first.math.estimator.SwerveDrivePoseEstimator;
 import edu.wpi.first.math.kinematics.SwerveDriveKinematics;
 import edu.wpi.first.math.kinematics.SwerveModulePosition;
 import edu.wpi.first.math.kinematics.SwerveModuleState;
+import edu.wpi.first.util.sendable.Sendable;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.DriverStation.Alliance;
@@ -183,7 +184,9 @@ public class SwerveSubsystem extends SubsystemBase implements BotPoseSourceType{
         field.setRobotPose(getPose());
 
         questField = new Field2d();
-        questField.setRobotPose(getQuestPose());
+
+        SmartDashboard.putData("Quest-Field", questField);
+        SmartDashboard.putData("Odometry Field", field);
 
     }
  
@@ -200,28 +203,30 @@ public class SwerveSubsystem extends SubsystemBase implements BotPoseSourceType{
             }
         );
 
-        // Periodic function needed for questNav
+        // Periodic function needed for QuestNav
         questNav.commandPeriodic();
 
-        // getQuestEstimates() empties the quest's frame queue, so only call it once per loop
         List<QuestPoseData> questEstimates = getQuestEstimates();
 
-        // Updates odometry using quest if the quest is working correctly
-        // which is why we dont want it -Landen
-        if (questNav.isConnected() && questNav.isTracking()) {
-            // for (QuestPoseData estimate : questEstimates) {
-            //     if (estimate.isPresent()) {
-            //         latestQuestPose = estimate.getEstimatedPose().get();
-            //         odometry.addVisionMeasurement(
-            //             latestQuestPose,
-            //             estimate.getTimestamp().get(),
-            //             VecBuilder.fill(questStdDevs[0], questStdDevs[1], questStdDevs[2])
-            //         );
-            //     }
-            // }
-            questField.setRobotPose(getQuestPose());
-            SmartDashboard.putData("Quest Field", questField);
+        SmartDashboard.putBoolean("QuestNav/Connected",questNav.isConnected());
+
+        SmartDashboard.putBoolean("QuestNav/Tracking", questNav.isTracking());
+
+        SmartDashboard.putNumber("QuestNav/Frames Received", questEstimates.size());
+
+        if (!questEstimates.isEmpty()) {
+        
+            QuestPoseData newest =
+                questEstimates.get(questEstimates.size() - 1);
+        
+            if (newest.getEstimatedPose().isPresent()) {
+            
+                latestQuestPose = newest.getEstimatedPose().get();
+            
+                questField.setRobotPose(latestQuestPose);
+            }
         }
+
         field.setRobotPose(getPose());
 
         alliance = DriverStation.getAlliance();
@@ -258,6 +263,7 @@ public class SwerveSubsystem extends SubsystemBase implements BotPoseSourceType{
         // SmartDashboard.putNumber("speaker x", speakerVector.getX());
         // SmartDashboard.putNumber("speaker y", speakerVector.getY());
         SmartDashboard.putNumber("gyro angle", getGyro());
+        SmartDashboard.putData("Quest-Field", questField);
         SmartDashboard.putData("Odometry Field", field);
         // SmartDashboard.putNumber("angle from speaker", Math.toDegrees(getAngleFromSpeaker()));
         // SmartDashboard.putNumber("distance to speaker", getDistanceFromBotToSpeaker());
@@ -514,7 +520,7 @@ public class SwerveSubsystem extends SubsystemBase implements BotPoseSourceType{
         }
 
         double angleSpeed;
-        angleSpeed = teleopAimAssistPIDController.calculate(gyroValue, angleToSpeaker);;
+        angleSpeed = teleopAimAssistPIDController.calculate(gyroValue, angleToSpeaker);
         double busVolts = getBusVolts();
 
         double outputPercent = MathUtil.clamp(angleSpeed, -busVolts, busVolts) / busVolts;
@@ -541,49 +547,6 @@ public class SwerveSubsystem extends SubsystemBase implements BotPoseSourceType{
         questNav.setPose(new Pose3d(pose).transformBy(robotToQuest));
     }
 
-    /** Adds the Quest estimated pose to the pose estimator */
-    private Pose2d getQuestPose() {
-        QuestPoseData pose = new QuestPoseData(getNewestQuestEstimate(), ((double)System.currentTimeMillis()/1000));
-
-        try {
-
-                pose = getQuestEstimates().get(getQuestEstimates().size()-1);
-                System.out.println(pose.getEstimatedPose().get());
-                return pose.getEstimatedPose().get();
-
-        } catch (IndexOutOfBoundsException e){
-            System.out.println(pose.getEstimatedPose().get());
-            return pose.getEstimatedPose().get();
-        }
-
-        // System.out.println(getQuestEstimates().size());
-
-        // int size = getQuestEstimates().size();
-
-        // if (pose.isPresent() && (size > 1) && (size <= size) && getQuestEstimates().size() > 0) {
-        //     pose = getQuestEstimates().get((size > getQuestEstimates().size()-1) ? getQuestEstimates().size() : size-1);
-        //     System.out.println(size);
-        //     return pose.getEstimatedPose().get();
-        // } else {
-        //     return new Pose2d();
-        // }
-
-        // questField.addVisionMeasurement(pose.getEstimatedPose().get(), pose.getTimestamp().get());
-
-        // AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA!
-    }
-
-    /**
-     *  Sets the entire robot's desired states using the setDesiredStates function in the swerveModule class.
-     * @param desiredStates the desired state set.
-     */
-    public void setAutonModuleStates(SwerveModuleState[] desiredStates) {
-        SwerveDriveKinematics.desaturateWheelSpeeds(desiredStates, maxSpeed);
-        for (int i = 0; i < 4; i++) {
-            swerveModules[i].setAutonDesiredState(desiredStates[i]);
-        }
-    }
-
     public void drive(SwerveModuleState[] desiredStates) {
         SwerveDriveKinematics.desaturateWheelSpeeds(desiredStates, maxSpeed);
         for (int i = 0; i < 4; i++) {
@@ -603,12 +566,6 @@ public class SwerveSubsystem extends SubsystemBase implements BotPoseSourceType{
             },
             pose
         );
-    }
-
-    public void setAutonCurrentLimits() {
-        for (int i = 0; i < 4; i++) {
-            swerveModules[i].setAutonCurrentLimits();
-        }
     }
 
     public void setTeleopCurrentLimits() {

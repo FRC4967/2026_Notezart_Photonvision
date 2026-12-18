@@ -3,7 +3,6 @@ package frc.robot.vision;
 import edu.wpi.first.math.VecBuilder;
 import edu.wpi.first.math.estimator.SwerveDrivePoseEstimator;
 import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.wpilibj.smartdashboard.Field2d;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
@@ -45,7 +44,7 @@ public class CombinedField extends SubsystemBase implements BotPoseSourceType{
             VecBuilder.fill(ODOMETRY_STD, ODOMETRY_STD, ODOMETRY_ROT_STD),
             VecBuilder.fill(VISION_STD, VISION_STD, VISION_ROT_STD));
 
-        SmartDashboard.putData("Combined field", field);
+        SmartDashboard.putData("Combined-field", field);
     }
 
     @Override
@@ -80,7 +79,7 @@ public class CombinedField extends SubsystemBase implements BotPoseSourceType{
         SmartDashboard.putNumber("Aprilometry/X", poseEstimator.getEstimatedPosition().getX());
         SmartDashboard.putNumber("Aprilometry/Y", poseEstimator.getEstimatedPosition().getY());
         SmartDashboard.putNumber("Aprilometry/Heading", poseEstimator.getEstimatedPosition().getRotation().getDegrees());
-        SmartDashboard.putData("Combined field", field);
+        SmartDashboard.putData("Combined-field", field);
     }
 
     @Override

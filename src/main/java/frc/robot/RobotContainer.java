@@ -1,30 +1,16 @@
 package frc.robot;
 
-import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.button.CommandJoystick;
 import frc.robot.Constants.ButtonMap;
-import frc.robot.commands.CompliantWheelsUntilBreakCommand;
-import frc.robot.commands.DefaultClimberCommand;
-import frc.robot.commands.DefaultCompliantWheelCommand;
 import frc.robot.commands.DefaultIntakeCommand;
 import frc.robot.commands.DefaultLightCommand;
-import frc.robot.commands.ShooterModesCommand;
-import frc.robot.commands.autonomous.AutonTrajectoryTestCommand;
 import frc.robot.commands.DefaultSwerveCommand;
-import frc.robot.commands.ForceShootCommand;
 import frc.robot.commands.GyroResetCommand;
-import frc.robot.commands.ManualShooterCommand;
-import frc.robot.commands.ShootCommand;
 
-import frc.robot.commands.OdometryResetCommand;
 import frc.robot.commands.ResetQuestPose;
-import frc.robot.subsystems.AutonSubsystem;
-import frc.robot.subsystems.ClimberSubsystem;
 import frc.robot.subsystems.CompliantWheelsSubsystem;
 import frc.robot.subsystems.IntakeSubsystem;
-// import frc.robot.subsystems.PhotonVision;
 import frc.robot.subsystems.ShooterSubsystem;
 import frc.robot.subsystems.SwerveSubsystem;
 import frc.robot.vision.VisionField;
@@ -35,15 +21,11 @@ public class RobotContainer {
   private final SwerveSubsystem swerveSubsystem = new SwerveSubsystem();
   private final VisionField aprilTagSubsystem = new VisionField();
   private final CombinedField aprilometry = new CombinedField(aprilTagSubsystem, swerveSubsystem);
-  private final TrajectoryWaypoints trajectoryWaypoints = new TrajectoryWaypoints();
   private final ShooterSubsystem shooterSubsystem = new ShooterSubsystem();
   private final IntakeSubsystem intakeSubsystem = new IntakeSubsystem();
   private final CompliantWheelsSubsystem compliantWheelsSubsystem = new CompliantWheelsSubsystem();
-  private final ClimberSubsystem climberSubsystem = new ClimberSubsystem();
   // private final PhotonVision photonVision = new PhotonVision();
-  private final AutonSubsystem autonSubsystem = new AutonSubsystem(swerveSubsystem, shooterSubsystem, intakeSubsystem, compliantWheelsSubsystem, /*photonVision, null,*/ aprilometry, trajectoryWaypoints);
   private final CommandJoystick driverJoystick = new CommandJoystick(ButtonMap.DRIVER_JOYSTICK_ID);
-  private final CommandJoystick manipulatorPanel = new CommandJoystick(ButtonMap.MANIPULATOR_PANEL_ID);
   private final LightSubsystem lightSubsystem = new LightSubsystem();
 
 
@@ -77,27 +59,19 @@ public class RobotContainer {
 
   private void configureBindings() {
 
-    driverJoystick.button(9).onTrue(new AutonTrajectoryTestCommand(
-      autonSubsystem, 
-      swerveSubsystem,
-      aprilometry
-    ));
-
     driverJoystick.button(ButtonMap.RESET_GYRO_BUTTON).onTrue(new GyroResetCommand(swerveSubsystem));
     // driverJoystick.button(ButtonMap.RESET_ODOMETRY_BUTTON).onTrue(new OdometryResetCommand(aprilometry, swerveSubsystem));
     driverJoystick.button(ButtonMap.RESET_ODOMETRY_BUTTON).onTrue(new ResetQuestPose(swerveSubsystem));
   }
 
   public Command getAutonomousCommand() {
-    return autonSubsystem.getAutonCommand();
+    return new Command() {
+      
+    };
   
   }
 
   public void autonomousInit() {
-    swerveSubsystem.setAutonCurrentLimits();
-    swerveSubsystem.setPose(autonSubsystem.getInitialPose());
-    shooterSubsystem.setAutoAngularPID();
-    aprilometry.setOdometryCorrection(false);
   }
 
   public void teleopInit() {
@@ -105,17 +79,5 @@ public class RobotContainer {
     shooterSubsystem.setDefaultAngularPID();
     aprilometry.setOdometryCorrection(true);
   }
-
-  private boolean ifHasNote() {
-    return compliantWheelsSubsystem.isShooterLineBreakBroken();
-  }
-  private double getDistanceToSpeaker() {
-    return swerveSubsystem.getDistanceFromBotToSpeaker();
-  }
-
-  private boolean isReadyToShoot() {
-    return shooterSubsystem.isReadyToShoot();
-  }
-
 }
 
